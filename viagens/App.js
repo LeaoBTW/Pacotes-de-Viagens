@@ -1,11 +1,10 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View } from 'react-native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import HomeView from './src/view/HomeView';
 import { AuthProvider } from './src/view/components/authProvider/AuthProvider';
 import MenuDrawer from './src/view/components/navigator/MenuDrawer';
+import RootNavigator from './src/view/components/navigator/RootNavigator';
 
 
 export default function App() {
@@ -13,7 +12,8 @@ export default function App() {
     <SafeAreaProvider>
       <NavigationContainer>
         <AuthProvider>
-          <MenuDrawer />
+          {/* <MenuDrawer /> */}
+          <RootNavigator />
         </AuthProvider>
       </NavigationContainer>
     </SafeAreaProvider>

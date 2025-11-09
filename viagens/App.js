@@ -5,28 +5,26 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import HomeView from './src/view/HomeView';
 import { AuthProvider } from './src/view/components/authProvider/AuthProvider';
+import MenuDrawer from './src/view/components/navigator/MenuDrawer';
 
-const RootStack = createNativeStackNavigator();
 
 export default function App() {
   return (
     <SafeAreaProvider>
       <NavigationContainer>
         <AuthProvider>
-          <RootStack.Navigator screenOptions={{ headerShown: false }}>
-            <RootStack.Screen name="Home" component={HomeView} />
-          </RootStack.Navigator>
+          <MenuDrawer />
         </AuthProvider>
       </NavigationContainer>
     </SafeAreaProvider>
   );
 }
 
-// const styles = StyleSheet.create({
-//   container: {
-//     flex: 1,
-//     backgroundColor: '#fff',
-//     alignItems: 'center',
-//     justifyContent: 'center',
-//   },
-// });
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

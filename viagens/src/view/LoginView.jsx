@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Pressable, StyleSheet, KeyboardAvoidingView } from "react-native";
 import { useEffect, useState } from "react";
 import { useAuth } from "./components/authProvider/AuthProvider";
+import { loginApi } from "../service/LoginService";
 
 
 const LoginView = ( {navigation} )=>{
@@ -12,8 +13,9 @@ const LoginView = ( {navigation} )=>{
     const [campos, setCampos] = useState({email: 'admin',senha: '123'})
     const [showSnack, setShowSnack] = 
         useState({ show: false, message:'Login ou Senha incorreta.'})
-        
-    const {login} = useAuth()
+    
+    const [loading, setLoading] = useState(false);
+    const {login} = useAuth();
 
     useEffect(()=>{
         const id = setTimeout(() => {
@@ -22,59 +24,92 @@ const LoginView = ( {navigation} )=>{
         return ()=> clearTimeout(id)
     },[showSnack])
 
-    const handleLogin = ()=>{
-      console.log(campos)
-      if (login(campos.email, campos.senha)){
-      }else{
-        setCampos( {email: '',senha: ''} )
-        setShowSnack( {...showSnack, show: true} )
-      }
+const handleLogin = async () => {
+  setLoading(true);
+  const { email, senha } = campos;
+
+  try {
+    const response = await loginApi(email, senha); 
+
+    if (response && response.token && response.refreshToken) {
+      login(response.token, response.refreshToken);
+    } else {
+      setCampos({ email: "", senha: "" });
+      setShowSnack({
+        show: true,
+        message: response?.message || "Login ou Senha incorreta.",
+      });
+    }
+  } catch (error) {
+    console.error("Erro na requisição de login:", error);
+
+    setCampos({ email: "", senha: "" });
+
+    let errorMessage = "Erro de conexão. Verifique sua rede/IP.";
+    if (error.response && error.response.data.message) {
+      errorMessage = error.response.data.message;
     }
 
+    setShowSnack({ show: true, message: errorMessage });
+  } finally {
+    setLoading(false);
+  }
+};
+
     return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="auto" />
-      <KeyboardAvoidingView style={{flex: 1}}>
-        <Pressable onPress={()=>{Keyboard.dismiss()}}>
+      <SafeAreaView style={styles.container}>
+        <StatusBar style="auto" />
+        <KeyboardAvoidingView style={{ flex: 1 }}>
+          <Pressable
+            onPress={() => {
+              Keyboard.dismiss();
+            }}
+          >
+            <Card mode="elevated">
+              <Card.Title />
+              <Card.Content>
+                <Text variant="titleLarge">LOGIN</Text>
 
-        <Card mode="elevated">
-          <Card.Title   />
-          <Card.Content>
-            <Text variant="titleLarge">LOGIN</Text>
+                <TextInput
+                  mode="outlined"
+                  left={<TextInput.Icon icon="email" />}
+                  value={campos.email}
+                  onChangeText={(e) => setCampos({ ...campos, email: e })}
+                  label="email"
+                />
 
-            <TextInput mode="outlined" 
-            left={<TextInput.Icon icon="email" />}
-            value={campos.email}
-            onChangeText={(e)=> setCampos( {...campos, email: e} )}
-            label="email" />
-
-            <TextInput mode="outlined" 
-            label="Senha" secureTextEntry={showPass} 
-            value={campos.senha}
-            onChangeText={(e)=> setCampos( {...campos, senha: e} )}
-            right={<TextInput.Icon icon={showPass?'eye':'eye-closed'} 
-            onPress={ ()=> setShowPass(!showPass)} />}/>
-
-          </Card.Content>
-          <Card.Actions>
-            <Button onPress={handleLogin} >Ok</Button>
-
-          </Card.Actions>
-        </Card>
-
-        </Pressable>
+                <TextInput
+                  mode="outlined"
+                  label="Senha"
+                  secureTextEntry={showPass}
+                  value={campos.senha}
+                  onChangeText={(e) => setCampos({ ...campos, senha: e })}
+                  right={
+                    <TextInput.Icon
+                      icon={showPass ? "eye" : "eye-closed"}
+                      onPress={() => setShowPass(!showPass)}
+                    />
+                  }
+                />
+              </Card.Content>
+              <Card.Actions>
+                <Button
+                  onPress={handleLogin}
+                  disabled={loading}
+                  loading={loading}
+                >
+                  Ok
+                </Button>
+              </Card.Actions>
+            </Card>
+          </Pressable>
         </KeyboardAvoidingView>
 
-          <SafeAreaProvider>
-                  <Snackbar
-                        visible={showSnack.show}
-                        >
-                        {showSnack.message}
-                      </Snackbar>
-          </SafeAreaProvider>
-
-    </SafeAreaView>
-    )
+        <SafeAreaProvider>
+          <Snackbar visible={showSnack.show}>{showSnack.message}</Snackbar>
+        </SafeAreaProvider>
+      </SafeAreaView>
+    );
 }
 
 const styles = StyleSheet.create({

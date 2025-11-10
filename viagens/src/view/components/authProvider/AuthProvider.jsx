@@ -31,7 +31,6 @@ const AuthProvider = ({children}) =>{
       const logout = () =>{
         setLogado(null)
         setNome('')
-
       }
 
 

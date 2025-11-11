@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from "react";
-
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const AuthContext = createContext(null)
 
@@ -10,36 +10,43 @@ const useAuth = ()=>{
 
 const AuthProvider = ({children}) =>{
 
-    const [logado, setLogado] = useState(null)
-    const [nome, setNome] = useState("Zezin da Silva")
-    const [isAuthenticated, setIsAuthencticated ] = useState(false);
+    const [logado, setLogado] = useState(null);
+    const [nome, setNome] = useState("Zezin da Silva");
+    const [authToken, setAuthToken] = useState(null);
 
-    const login = (email, senha)=>{
-        if (email.toLowerCase() == 'admin' && senha == '123'){
-            setLogado({id: 1, nome: 'Iago Silva', idade: 26, saldo: 10000, tipo: 'admin'})
-            setIsAuthencticated(true);
-            return true
-        }
-        if (email.toLowerCase() == 'user' && senha == '123'){
-            setLogado({id: 2, nome: 'Gabriel Leão', idade: 32, saldo: 300, tipo: 'apostador'})
-            return true
-        }
-        setLogado(null)
-        return false
-      }
+    const login = async (accessToken, refreshToken) => {
 
-      const logout = () =>{
-        setLogado(null)
-        setNome('')
+      await AsyncStorage.setItem("@acessToken", accessToken);
+      await AsyncStorage.setItem("@refreshToken", refreshToken);
 
-      }
+      setAuthToken(accessToken);
+      setLogado({nome: 'Usuário logado!'});
+    };
+
+      const logout = async () => {
+        setLogado(null);
+        setNome("");
+        setAuthToken(null);
+
+        await AsyncStorage.removeItem("@acessToken");
+        await AsyncStorage.removeItem("@refreshToken");
+      };
 
 
     return (
-        <AuthContext.Provider value={{logado, nome ,login, logout, isAuthenticated}}>
-            {children}
-        </AuthContext.Provider>
-    )
+      <AuthContext.Provider
+        value={{
+          authToken,
+          logado,
+          nome,
+          login,
+          logout,
+          isAuthenticated: !!authToken,
+        }}
+      >
+        {children}
+      </AuthContext.Provider>
+    );
 
 }
 

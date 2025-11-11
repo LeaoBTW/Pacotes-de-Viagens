@@ -31,8 +31,8 @@ const handleLogin = async () => {
   try {
     const response = await loginApi(email, senha); 
 
-    if (response && response.token && response.refreshToken) {
-      login(response.token, response.refreshToken);
+    if (response && response.accessToken&& response.refreshToken) {
+      login(response.accessToken, response.refreshToken);
     } else {
       setCampos({ email: "", senha: "" });
       setShowSnack({
@@ -72,7 +72,7 @@ const handleLogin = async () => {
 
                 <TextInput
                   mode="outlined"
-                  left={<TextInput.Icon icon="email" />}
+                  right={<TextInput.Icon icon="email" />}
                   value={campos.email}
                   onChangeText={(e) => setCampos({ ...campos, email: e })}
                   label="email"

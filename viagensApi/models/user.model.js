@@ -1,3 +1,5 @@
+import bcrypt from "bcrypt";
+
 const userModel = (sequelize, DataTypes) => {
   const user = sequelize.define("user", {
     id:{
@@ -32,6 +34,10 @@ const userModel = (sequelize, DataTypes) => {
         allowNull: false,
     },
   });
+
+  user.prototype.validPassword = function(password){
+    return bcrypt.compare(password, this.password);
+  };
 
   return user;
 };

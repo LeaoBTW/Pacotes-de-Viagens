@@ -18,7 +18,7 @@ export const login = async (req, res) => {
   }
 
   try {
-    const user = await db.user.findOne({ where: { login } });
+    const user = await db.user.findOne({ where: { email: login} });
 
     if (!user) {
       return res.status(401).json({ message: "E-mail ou senha inválidos !" });

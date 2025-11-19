@@ -8,7 +8,7 @@ module.exports = function(api) {
         moduleName: '@env',
         path: '../.env.local', 
         safe: false, 
-        allowUndefined: true,
+        allowUndefined: false,
         verbose: false,
       }],
       'react-native-reanimated/plugin',

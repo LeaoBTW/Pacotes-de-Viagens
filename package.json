@@ -8,7 +8,7 @@
     "dev": "concurrently -n \"BACKEND,FRONTEND\" -c \"yellow,magenta\" \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:backend": "cd viagensApi && npx nodemon",
     "dev:frontend": "cd viagens && npm run android",
-    "config": "cd viagensApi && npm install && cd ../viagens && npm install && cd .. && npm install"
+    "config": "cd viagensApi && npm install && cd ../viagens && npm install && npm run env && cd .. && npm install"
   },
   "repository": {
     "type": "git",

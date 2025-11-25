@@ -1,12 +1,15 @@
-
+import { } from "@env";
 import { Button, Card, Snackbar, Text, TextInput } from "react-native-paper"
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, StyleSheet, KeyboardAvoidingView } from "react-native";
 import { useEffect, useState } from "react";
 import { useAuth } from "./components/authProvider/AuthProvider";
-import { loginApi } from "../service/LoginService";
+import { loginApi, URL } from "../service/LoginService";
+import * as Google from 'expo-auth-session/providers/google';
+import * as WebBrowser from 'expo-web-browser';
 
+WebBrowser.maybeCompleteAuthSession();
 
 const LoginView = ( {navigation} )=>{
 
@@ -17,6 +20,13 @@ const LoginView = ( {navigation} )=>{
     
     const [loading, setLoading] = useState(false);
     const {login} = useAuth();
+    const CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
+
+    const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
+        expoClientId: process.env.EXPO_CLIENT_ID,
+        androidClientId: process.env.ANDROID_CLIENT_ID,
+        webClientId: CLIENT_ID,
+    });
 
     useEffect(()=>{
         const id = setTimeout(() => {
@@ -24,6 +34,39 @@ const LoginView = ( {navigation} )=>{
         }, 5000);
         return ()=> clearTimeout(id)
     },[showSnack])
+
+    useEffect(() => {
+        if (response?.type === 'success') {
+          const { id_token } = response.params;
+          fetch(`${URL}/auth/google`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ id_token }),
+          })
+          .then(res => {
+            if (!res.ok) {
+              throw new Error(`O servidor respondeu com o status: ${res.status}`);
+            }
+            return res.json();
+          })
+          .then(data => {
+              if(data.accessToken && data.refreshToken){
+                  login(data.accessToken, data.refreshToken);
+              } else {
+                throw new Error("Resposta da API inválida. Faltam tokens.");
+              }
+          })
+          .catch(err => {
+              console.error("Erro no fluxo de login com Google:",err);
+              setShowSnack({ show: true, message: "Erro ao fazer login com o Google." });
+          });
+        } else if (response?.type === 'error') {
+            console.error("Erro no prompt de autenticação do Google:", response.error);
+            setShowSnack({ show: true, message: "Não foi possível iniciar o login com Google." });
+        }
+      }, [response]);
 
 const handleLogin = async () => {
   setLoading(true);
@@ -100,6 +143,16 @@ const handleLogin = async () => {
                   loading={loading}
                 >
                   Ok
+                </Button>
+              </Card.Actions>
+              <Card.Actions>
+                <Button
+                    disabled={!request}
+                    onPress={() => {
+                        promptAsync();
+                    }}
+                >
+                    Login com Google
                 </Button>
               </Card.Actions>
             </Card>

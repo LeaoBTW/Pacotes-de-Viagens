@@ -5,7 +5,7 @@ import  userModel  from "./user.model.js";
 const sequelize = new Sequelize({
     dialect: dbConfig.dialect,
     storage: dbConfig.storage,
-    // logging: dbConfig.logging ,
+    logging: dbConfig.logging ,
 });
 
 const db = {};

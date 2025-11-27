@@ -11,7 +11,7 @@ const sequelize = new Sequelize({
 const db = {};
 
 db.Sequelize = Sequelize;
-db.Sequelize = sequelize;
+db.sequelize = sequelize;
 
 db.user = userModel(sequelize, Sequelize.DataTypes);
 

@@ -10,7 +10,7 @@
     "web": "expo start --web",
     "init-env": "node scripts/setup-env.js",
     "init-env:android": "node scripts/setup-env.js --android",
-    "env": "node scripts/setup-env.js --env-path=\"..\\..\\.env.local\""
+    "env": "node scripts/setup-env.js --env-path=\"..\\..\\pacotedeviagens\\.env\""
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

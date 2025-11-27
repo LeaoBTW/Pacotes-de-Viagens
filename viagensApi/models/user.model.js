@@ -12,6 +12,11 @@ const userModel = (sequelize, DataTypes) => {
       unique: true,
       allowNull: true,
     },
+    githubId: {
+      type: DataTypes.STRING,
+      unique: true,
+      allowNull: true,
+    },
     email: {
       type: DataTypes.STRING,
       allowNull: false,
@@ -57,9 +62,9 @@ const userModel = (sequelize, DataTypes) => {
     }
   });
 
-  user.prototype.validPassword = function(password){
+  user.prototype.validPassword = async function(password){
     if (!this.password) return false;
-    return bcrypt.compare(password, this.password);
+    return await bcrypt.compare(password, this.password);
   };
 
   return user;

@@ -14,10 +14,9 @@ const AuthProvider = ({children}) =>{
     const [nome, setNome] = useState("Zezin da Silva");
     const [authToken, setAuthToken] = useState(null);
 
-    const login = async (accessToken, refreshToken) => {
+    const login = async (accessToken) => {
 
       await AsyncStorage.setItem("@acessToken", accessToken);
-      await AsyncStorage.setItem("@refreshToken", refreshToken);
 
       setAuthToken(accessToken);
       setLogado({nome: 'Usuário logado!'});
@@ -29,7 +28,6 @@ const AuthProvider = ({children}) =>{
         setAuthToken(null);
 
         await AsyncStorage.removeItem("@acessToken");
-        await AsyncStorage.removeItem("@refreshToken");
       };
 
 

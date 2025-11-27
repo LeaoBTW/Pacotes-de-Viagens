@@ -52,7 +52,7 @@ async function main() {
   const envPathArg = args.find((a) => a.startsWith("--env-path="));
 
   // default filename at parent project root
-  const envFileName = envFileArg ? envFileArg.split("=")[1] : ".env.local";
+  const envFileName = envFileArg ? envFileArg.split("=")[1] : ".env";
   const forcedIpArg = args.find((a) => a.startsWith("--ip="));
   const forcedIp = forcedIpArg ? forcedIpArg.split("=")[1] : null;
 

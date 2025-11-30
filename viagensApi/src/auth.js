@@ -2,7 +2,6 @@ import dotenv from "dotenv";
 import jsonwebtoken from "jsonwebtoken";
 import db from "../models/index.js";
 import passport from "passport";
-import { Strategy as GitHubStrategy } from "passport-github2";
 
 dotenv.config();
 

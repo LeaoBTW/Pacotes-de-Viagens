@@ -2,7 +2,6 @@ import express from "express";
 import dotenv from "dotenv";
 import db from "../models/index.js";
 import { tokenValidated,  login, PRIVATE_KEY, isAdmin } from "./auth.js";
-// import passport from "passport";
 import cors from "cors";
 import jsonwebtoken from "jsonwebtoken";
 import bcrypt from "bcryptjs"
@@ -10,7 +9,6 @@ import axios from "axios";
 import session from "express-session";
 import qs from "query-string";
 
-import { OAuth2Client } from 'google-auth-library';
 
 dotenv.config();
 
@@ -24,11 +22,6 @@ app.use(session({
     saveUninitialized: true,
 }));
 
-const oauth2Client = new OAuth2Client(
-  process.env.GOOGLE_CLIENT_ID,
-  process.env.GOOGLE_CLIENT_SECRET,
-  'postmessage' 
-);
 
 (async () => {
     try{
@@ -183,8 +176,9 @@ app.get("/auth/github", (req, res) => {
         response_type: "code",
         scope: "user",
         client_id: process.env.GITHUB_CLIENT_ID,
-        redirect_uri: process.env.REDIRECT_URI, 
+        redirect_uri:  process.env.REDIRECT_URI, 
     };
+    console.log(params);
     
     res.redirect(`${GITHUB_AUTH_URL}?${qs.stringify(params)}`);
 });
@@ -224,7 +218,7 @@ app.get("/auth/github/callback", async (req, res) =>{
             res.status(200).json({token: jwtToken});
         }
     } catch (error) {
-       console.log("err", error.response?.data || error.message);
+       console.log("erro", error.response?.data || error.message);
        res.status(500).json({mensagem: "Erro ao processar autenticação", erro: error.message}); 
     }
 });

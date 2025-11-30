@@ -1,8 +1,10 @@
 import axios from "axios";
-import { IP, PORT} from "@env";
+import { IP, PORT } from "@env";
 import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
 
 const URL= `http://${IP}:${PORT}`;
+const APP_URL = Linking.createURL('/', {scheme: "myapp"})
 
 export {URL};
 
@@ -20,10 +22,20 @@ export const loginApi = async(login, password) =>{
 
 export const githubApi = async()=>{
     try {
-        // const result = await axios.get(`${URL}/auth/github`);
-        const result = await WebBrowser.openAuthSessionAsync(`${URL}/auth/github`); 
-        return result.data;
+        const authUrl = `${URL}/auth/github?redirect_uri=${encodeURIComponent(APP_URL)}`;
+        const result = await WebBrowser.openAuthSessionAsync(authUrl);
+        console.log(result);
+        
+        if (result.type === 'success') {
+            const { queryParams } = Linking.parse(result.url);
+            if (queryParams.token) {
+                return { accessToken: queryParams.token };
+            }
+        }
+        
+        return null;
     } catch (error) {
-        console.error(error);
+        console.error("Erro no login com GitHub:", error);
+        return null;
     }
 };

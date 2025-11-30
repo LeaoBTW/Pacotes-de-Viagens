@@ -8,8 +8,6 @@ import { useAuth } from "./components/authProvider/AuthProvider";
 import { githubApi, loginApi, URL } from "../service/LoginService";
 import * as WebBrowser from 'expo-web-browser';
 
-WebBrowser.maybeCompleteAuthSession();
-
 const LoginView = ( {navigation} )=>{
 
     const [showPass, setShowPass] = useState(true)
@@ -64,20 +62,23 @@ const handleLogin = async () => {
 const handleGitHubLogin = async () => {
   setLoading(true);
   try {
-    const result = await githubApi();
-    // result handling depends on redirect flow; if backend redirects to a URL with ?token=...,
-    // `openAuthSessionAsync` returns { type, url } where url can contain token query param.
-    if (result && result.url) {
-      const url = result.url;
-      const match = url.match(/[?&]token=([^&]+)/);
-      if (match) {
-        const token = decodeURIComponent(match[1]);
-        // for GitHub flow we don't have user payload here; store token and let app behave as authenticated
-        login(token, null);
-      }
+    const response = await githubApi();
+    console.log("response View: " + response);
+    
+    if (response && response.accessToken) {
+      login(response.accessToken);
+    } else {
+      setShowSnack({
+        show: true,
+        message: "Falha no login com o GitHub.",
+      });
     }
   } catch (error) {
-    console.error(error);
+    console.error("Erro no login com GitHub:", error);
+    setShowSnack({
+      show: true,
+      message: "Ocorreu um erro durante o login com o GitHub.",
+    });
   } finally {
     setLoading(false);
   }

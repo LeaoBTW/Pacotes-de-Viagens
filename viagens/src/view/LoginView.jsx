@@ -8,8 +8,6 @@ import { useAuth } from "./components/authProvider/AuthProvider";
 import { githubApi, loginApi, URL } from "../service/LoginService";
 import * as WebBrowser from 'expo-web-browser';
 
-WebBrowser.maybeCompleteAuthSession();
-
 const LoginView = ( {navigation} )=>{
 
     const [showPass, setShowPass] = useState(true)
@@ -62,7 +60,27 @@ const handleLogin = async () => {
 
 const handleGitHubLogin = async () => {
   setLoading(true);
-  const response = await githubApi();
+  try {
+    const response = await githubApi();
+    console.log("response View: " + response);
+    
+    if (response && response.accessToken) {
+      login(response.accessToken);
+    } else {
+      setShowSnack({
+        show: true,
+        message: "Falha no login com o GitHub.",
+      });
+    }
+  } catch (error) {
+    console.error("Erro no login com GitHub:", error);
+    setShowSnack({
+      show: true,
+      message: "Ocorreu um erro durante o login com o GitHub.",
+    });
+  } finally {
+    setLoading(false);
+  }
 };
 
     return (

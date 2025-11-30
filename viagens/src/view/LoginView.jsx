@@ -36,7 +36,8 @@ const handleLogin = async () => {
     const response = await loginApi(email, senha); 
 
     if (response && response.accessToken) {
-      login(response.accessToken);
+      // backend returns { user, accessToken }
+      login(response.accessToken, response.user);
     } else {
       setCampos({ email: "", senha: "" });
       setShowSnack({
@@ -62,7 +63,24 @@ const handleLogin = async () => {
 
 const handleGitHubLogin = async () => {
   setLoading(true);
-  const response = await githubApi();
+  try {
+    const result = await githubApi();
+    // result handling depends on redirect flow; if backend redirects to a URL with ?token=...,
+    // `openAuthSessionAsync` returns { type, url } where url can contain token query param.
+    if (result && result.url) {
+      const url = result.url;
+      const match = url.match(/[?&]token=([^&]+)/);
+      if (match) {
+        const token = decodeURIComponent(match[1]);
+        // for GitHub flow we don't have user payload here; store token and let app behave as authenticated
+        login(token, null);
+      }
+    }
+  } catch (error) {
+    console.error(error);
+  } finally {
+    setLoading(false);
+  }
 };
 
     return (

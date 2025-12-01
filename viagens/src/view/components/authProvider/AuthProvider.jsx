@@ -18,12 +18,25 @@ const AuthProvider = ({children}) =>{
 
     const login = async (accessToken, user) => {
       if (accessToken) await AsyncStorage.setItem("@acessToken", accessToken);
-      if (user) await AsyncStorage.setItem("@user", JSON.stringify(user));
+      
+      let userToStore = user;
+      if (accessToken && !user) {
+          try {
+              const payloadBase64 = accessToken.split('.')[1];
+              const decodedPayload = JSON.parse(atob(payloadBase64));
+              userToStore = decodedPayload;
+          } catch (e) {
+              console.error("Failed to decode token", e);
+              userToStore = { nome: 'Usuário' };
+          }
+      }
+
+      if (userToStore) await AsyncStorage.setItem("@user", JSON.stringify(userToStore));
 
       setAuthToken(accessToken);
-      setLogado(user || { nome: 'Usuário logado!' });
-      setNome(user?.nome || "");
-      setPerfil(user?.perfil || null);
+      setLogado(userToStore || { nome: 'Usuário logado!' });
+      setNome(userToStore?.nome || "");
+      setPerfil(userToStore?.perfil || null);
     };
 
       const logout = async () => {

@@ -1,30 +1,47 @@
-import React, { useEffect, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Card, Button, Text } from 'react-native-paper';
+import React, { useEffect, useState, useCallback } from 'react';
+import { View, StyleSheet, Image } from 'react-native';
+import { Card, Button, Text, ActivityIndicator } from 'react-native-paper';
 import theme from './styles/theme';
 import PackageController from '../mvc/controllers/PackageController';
+import { useFocusEffect } from '@react-navigation/native';
 
 export default function PacoteDetail({ route, navigation }){
   const { id } = route.params || {};
   const [pacote, setPacote] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(()=>{
-    const load = async ()=>{
-      const p = await PackageController.getPackage(id);
-      setPacote(p);
+    if (!id) {
+        navigation.goBack();
     }
-    load();
-  },[id])
+  }, [id]);
 
-  if(!pacote) return null;
+  const load = async ()=>{
+    if(id) {
+        setLoading(true);
+        const p = await PackageController.getPackage(id);
+        setPacote(p);
+        setLoading(false);
+    }
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [id])
+  );
+
+  if(loading) return <ActivityIndicator animating={true} style={{flex: 1, justifyContent: 'center'}} />;
+  if(!pacote) return <View style={styles.container}><Text>Pacote não encontrado.</Text></View>;
 
   return (
     <View style={[styles.container, {backgroundColor: theme.colors.background}] }>
       <Card style={styles.card}>
-        <Card.Title title={pacote.title} />
+        <Card.Title title={pacote.destination} />
+        {pacote.image && <Image source={{ uri: pacote.image }} style={styles.image} />}
         <Card.Content>
           <Text>{pacote.description}</Text>
-          <Text style={styles.price}>R$ {pacote.price}</Text>
+          <Text style={styles.price}>R$ {pacote.price.toFixed(2)}</Text>
         </Card.Content>
         <Card.Actions>
           <Button mode="contained" onPress={()=> navigation.navigate('CotacaoCompra', { id: pacote.id })}>Comprar</Button>
@@ -34,4 +51,12 @@ export default function PacoteDetail({ route, navigation }){
   )
 }
 
-const styles = StyleSheet.create({ container:{ flex:1, padding:12 }, card:{ padding:8 }, price:{ marginTop:8, fontWeight:'bold' } });
+const styles = StyleSheet.create({ 
+    container:{ flex:1, padding:12 }, 
+    card:{ padding:8 }, 
+    price:{ marginTop:8, fontWeight:'bold' },
+    image: {
+        height: 200,
+        marginBottom: 10,
+    }
+});

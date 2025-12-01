@@ -26,7 +26,7 @@ app.use(session({
 (async () => {
     try{
 
-        await db.sequelize.sync({force: true});
+        await db.sequelize.sync();
         console.log("Banco de dados sincronizado");
 
 
@@ -49,6 +49,17 @@ app.use(session({
                 perfil: "CLIENTE"
             });
             console.log("Usuário cliente criado!");
+        }
+
+        const packagesExist = await db.package.count();
+        if (packagesExist === 0) {
+            await db.package.bulkCreate([
+                { destination: 'Rio de Janeiro', description: '4 dias no Rio de Janeiro', price: 1200, image: 'https://encrypted-tbn.gstatic.com/images?q=tbn:ANd9GcQ3F5oG-3Q_o_g_g&s' },
+                { destination: 'Salvador', description: '5 dias em Salvador', price: 1500, image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT40261N2y_A_2a_i_g&s' },
+                { destination: 'Gramado', description: '3 dias em Gramado', price: 1100, image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT40261N2y_A_2a_i_g&s' },
+                { destination: 'Manaus', description: '6 dias em Manaus', price: 1800, image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT40261N2y_A_2a_i_g&s' },
+            ]);
+            console.log("Pacotes de viagem criados!");
         }
 
         app.listen(port, () =>{
@@ -181,7 +192,7 @@ app.get("/auth/github/callback", async (req, res) =>{
             perfil: user.perfil,
         };
 
-        const jwtToken = jsonwebtoken.sign({user: tokenPayload}, PRIVATE_KEY,{
+        const jwtToken = jsonwebtoken.sign(tokenPayload, PRIVATE_KEY,{
             expiresIn: "24h",
         });
 
@@ -204,34 +215,36 @@ app.post('/auth/google', async (req, res) => {
     }
 
     try {
-        const ticket = await oauth2Client.verifyIdToken({
-            idToken: id_token,
-            audience: process.env.GOOGLE_CLIENT_ID,
-        });
+        // const ticket = await oauth2Client.verifyIdToken({
+        //     idToken: id_token,
+        //     audience: process.env.GOOGLE_CLIENT_ID,
+        // });
 
-        const payload = ticket.getPayload();
-
-        if(!payload){
-            return res.status(400).json({ message: "Não foi possível extrair os dados do token." });
-        }
+        // const payload = ticket.getPayload();
         
-        const [user, created] = await db.user.findOrCreate({
-            where: { googleId: payload.sub },
-            defaults: {
-                nome: payload.name,
-                email: payload.email,
-            },
-        });
+        // if(!payload){
+        //     return res.status(400).json({ message: "Não foi possível extrair os dados do token." });
+        // }
+        
+        // const [user, created] = await db.user.findOrCreate({
+        //     where: { googleId: payload.sub },
+        //     defaults: {
+        //         nome: payload.name,
+        //         email: payload.email,
+        //     },
+        // });
 
-        const tokenPayload = {
-            id: user.id,
-            nome: user.nome,
-            email: user.email,
-            perfil: user.perfil,
-        };
-        const accessToken = jsonwebtoken.sign({ user: tokenPayload }, PRIVATE_KEY, { expiresIn: '1h' });
-        const refreshTokenValue = jsonwebtoken.sign({ id: user.id }, PRIVATE_KEY, { expiresIn: '7d' });
-        res.json({ user: tokenPayload, accessToken, refreshToken: refreshTokenValue });
+        // const tokenPayload = {
+        //     id: user.id,
+        //     nome: user.nome,
+        //     email: user.email,
+        //     perfil: user.perfil,
+        // };
+        // const accessToken = jsonwebtoken.sign({ user: tokenPayload }, PRIVATE_KEY, { expiresIn: '1h' });
+        // const refreshTokenValue = jsonwebtoken.sign({ id: user.id }, PRIVATE_KEY, { expiresIn: '7d' });
+        // res.json({ user: tokenPayload, accessToken, refreshToken: refreshTokenValue });
+        res.status(501).json({ message: "Autenticação com Google não implementada." });
+
 
     } catch (error) {
         console.error("Erro na autenticação com Google:", error);
@@ -240,6 +253,154 @@ app.post('/auth/google', async (req, res) => {
 });
 
 app.use(tokenValidated);
+
+app.get("/packages", async (req, res) => {
+    try {
+        const packages = await db.package.findAll();
+        res.status(200).json(packages);
+    } catch (error) {
+        res.status(500).json({ message: "Erro ao buscar pacotes.", error });
+    }
+});
+
+app.get("/packages/:id", async (req, res) => {
+    try {
+        const packageItem = await db.package.findByPk(req.params.id);
+        if (packageItem) {
+            res.status(200).json(packageItem);
+        } else {
+            res.status(404).json({ message: "Pacote não encontrado." });
+        }
+    } catch (error) {
+        res.status(500).json({ message: "Erro ao buscar pacote.", error });
+    }
+});
+
+app.post("/packages", isAdmin, async (req, res) => {
+    try {
+        const newPackage = await db.package.create(req.body);
+        res.status(201).json(newPackage);
+    } catch (error) {
+        res.status(500).json({ message: "Erro ao criar pacote.", error });
+    }
+});
+
+app.put("/packages/:id", isAdmin, async (req, res) => {
+    try {
+        const [updated] = await db.package.update(req.body, { where: { id: req.params.id } });
+        if (updated) {
+            const updatedPackage = await db.package.findByPk(req.params.id);
+            res.status(200).json(updatedPackage);
+        } else {
+            res.status(404).json({ message: "Pacote não encontrado." });
+        }
+    } catch (error) {
+        res.status(500).json({ message: "Erro ao atualizar pacote.", error });
+    }
+});
+
+app.delete("/packages/:id", isAdmin, async (req, res) => {
+    try {
+        const deleted = await db.package.destroy({ where: { id: req.params.id } });
+        if (deleted) {
+            res.status(204).send();
+        } else {
+            res.status(404).json({ message: "Pacote não encontrado." });
+        }
+    } catch (error) {
+        res.status(500).json({ message: "Erro ao deletar pacote.", error });
+    }
+});
+
+app.post("/packages/purchase", async (req, res) => {
+    const userId = req.user.id;
+    const { packageId, paymentMethod, milesToUse } = req.body;
+
+    const t = await db.sequelize.transaction();
+
+    try {
+        const packageToBuy = await db.package.findByPk(packageId, { transaction: t });
+        if (!packageToBuy) {
+            await t.rollback();
+            return res.status(404).json({ message: "Pacote não encontrado." });
+        }
+
+        const carteira = await db.carteira.findOne({ where: { userId }, transaction: t });
+        let moneyToPay = packageToBuy.price;
+        let milesToPay = 0;
+        let milesEarned = 0;
+
+        if (paymentMethod === 'miles') {
+            milesToPay = packageToBuy.price * 10;
+            if (carteira.saldoMilhas < milesToPay) {
+                await t.rollback();
+                return res.status(400).json({ message: "Milhas insuficientes." });
+            }
+            moneyToPay = 0;
+        } else if (paymentMethod === 'both') {
+            milesToPay = milesToUse;
+            if (carteira.saldoMilhas < milesToPay) {
+                await t.rollback();
+                return res.status(400).json({ message: "Milhas insuficientes." });
+            }
+            moneyToPay = packageToBuy.price - (milesToPay / 10);
+            if (carteira.saldoDinheiro < moneyToPay) {
+                await t.rollback();
+                return res.status(400).json({ message: "Saldo em dinheiro insuficiente." });
+            }
+        } else { // money
+            if (carteira.saldoDinheiro < moneyToPay) {
+                await t.rollback();
+                return res.status(400).json({ message: "Saldo em dinheiro insuficiente." });
+            }
+            milesEarned = moneyToPay; // 1 real = 1 milha
+        }
+
+        // Update wallet
+        carteira.saldoDinheiro -= moneyToPay;
+        carteira.saldoMilhas -= milesToPay;
+        carteira.saldoMilhas += milesEarned;
+        await carteira.save({ transaction: t });
+
+        // Create transaction record
+        await db.transaction.create({
+            userId,
+            tipo: 'COMPRA',
+            valor: packageToBuy.price,
+            descricao: `Compra do pacote: ${packageToBuy.destination}`
+        }, { transaction: t });
+
+        // Create purchase history record
+        await db.purchaseHistory.create({
+            userId,
+            packageId,
+            destination: packageToBuy.destination,
+            amountPaid: moneyToPay,
+            milesUsed: milesToPay,
+            milesEarned: milesEarned,
+        }, { transaction: t });
+
+        await t.commit();
+        res.status(200).json({ message: "Compra realizada com sucesso!" });
+
+    } catch (error) {
+        await t.rollback();
+        res.status(500).json({ message: "Erro ao processar a compra.", error: error.message });
+    }
+});
+
+app.get("/history", async (req, res) => {
+    const userId = req.user.id;
+    try {
+        const history = await db.purchaseHistory.findAll({
+            where: { userId },
+            order: [['createdAt', 'DESC']],
+        });
+        res.status(200).json(history);
+    } catch (error) {
+        res.status(500).json({ message: "Erro ao buscar histórico de compras.", error });
+    }
+});
 
 app.get("/private", (req, res) =>{
     const currentUser = req.user;

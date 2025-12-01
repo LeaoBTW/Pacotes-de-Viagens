@@ -32,9 +32,9 @@ const handleLogin = async () => {
 
   try {
     const response = await loginApi(email, senha); 
+    console.log("response View: " + response);
 
     if (response && response.accessToken) {
-      // backend returns { user, accessToken }
       login(response.accessToken, response.user);
     } else {
       setCampos({ email: "", senha: "" });
@@ -63,7 +63,6 @@ const handleGitHubLogin = async () => {
   setLoading(true);
   try {
     const response = await githubApi();
-    console.log("response View: " + response);
     
     if (response && response.accessToken) {
       login(response.accessToken);

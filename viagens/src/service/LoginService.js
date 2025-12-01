@@ -14,6 +14,7 @@ export const loginApi = async(login, password) =>{
         const result = await axios.post(`${URL}/auth/login`,{
             login, password 
         });
+                console.log(result);
         return result.data;
     } catch (error) {
         console.error(error);
@@ -24,7 +25,6 @@ export const githubApi = async()=>{
     try {
         const authUrl = `${URL}/auth/github?redirect_uri=${encodeURIComponent(APP_URL)}`;
         const result = await WebBrowser.openAuthSessionAsync(authUrl);
-        console.log(result);
         
         if (result.type === 'success') {
             const { queryParams } = Linking.parse(result.url);

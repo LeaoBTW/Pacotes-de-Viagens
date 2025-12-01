@@ -70,8 +70,10 @@ export const tokenValidated = (req, res, next) => {
 
   try {
     const payload = jsonwebtoken.verify(token, PRIVATE_KEY);
-    // req.user = { id: payload.id, email: payload.email, perfil: payload.perfil };
-    req.headers.user = payload.user;
+    req.user = payload.user;
+    if (!req.user) {
+      return res.status(401).json({ message: "Token inválido ou malformado." });
+    }
     next();
   } catch (error) {
     console.log(error);
@@ -79,12 +81,11 @@ export const tokenValidated = (req, res, next) => {
   }
 };
 export function isAdmin(req, res, next){
-  const userHeader = req.headers.user;
-  if(!userHeader){
+  const user = req.user;
+  if(!user){
     return res.status(401).json({ message: "Usuário não autenticado." });
   }
   try {
-    const user = JSON.parse(userHeader);
     if(user.perfil !== "AGENTE"){
       return res.status(403).json({ message: "Acesso negado. Requer privilégios de administrador." });
     }

@@ -249,9 +249,15 @@ app.post('/auth/google', async (req, res) => {
             },
         });
 
-        const accessToken = jsonwebtoken.sign({ id: user.id }, PRIVATE_KEY, { expiresIn: '1h' });
+        const tokenPayload = {
+            id: user.id,
+            nome: user.nome,
+            email: user.email,
+            perfil: user.perfil,
+        };
+        const accessToken = jsonwebtoken.sign({ user: tokenPayload }, PRIVATE_KEY, { expiresIn: '1h' });
         const refreshTokenValue = jsonwebtoken.sign({ id: user.id }, PRIVATE_KEY, { expiresIn: '7d' });
-        res.json({ accessToken, refreshToken: refreshTokenValue });
+        res.json({ user: tokenPayload, accessToken, refreshToken: refreshTokenValue });
 
     } catch (error) {
         console.error("Erro na autenticação com Google:", error);
@@ -262,7 +268,7 @@ app.post('/auth/google', async (req, res) => {
 app.use(tokenValidated);
 
 app.get("/private", (req, res) =>{
-    const currentUser = req.headers;
+    const currentUser = req.user;
     return res.status(200).json({
         message: "Rota Privada",
         data: { userLogged: currentUser }

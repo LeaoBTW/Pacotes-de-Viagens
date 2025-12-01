@@ -261,3 +261,62 @@ app.get("/client", tokenValidated, (req, res) => {
     });
 });
 
+app.get("/carteira", tokenValidated, async (req, res) => {
+    const userId = req.user.id;
+    try {
+        const carteira = await db.carteira.findOne({ where: { userId } });
+        if (!carteira) {
+            return res.status(404).json({ message: "Carteira não encontrada" });
+        }
+        return res.status(200).json(carteira);
+    } catch (error) {
+        return res.status(500).json({ message: "Erro ao buscar carteira", error });
+    }
+});
+
+app.get("/carteira/extrato", tokenValidated, async (req, res) => {
+    const userId = req.user.id;
+    try {
+        const transactions = await db.transaction.findAll({
+            where: { userId },
+            order: [["createdAt", "DESC"]],
+        });
+        return res.status(200).json(transactions);
+    } catch (error) {
+        return res.status(500).json({ message: "Erro ao buscar extrato", error });
+    }
+});
+
+app.post("/carteira/depositar", tokenValidated, async (req, res) => {
+    const userId = req.user.id;
+    const { amount } = req.body;
+
+    if (!amount || amount <= 0) {
+        return res.status(400).json({ message: "Valor de depósito inválido" });
+    }
+
+    const t = await db.sequelize.transaction();
+
+    try {
+        await db.transaction.create(
+            {
+                userId,
+                tipo: "DEPOSITO",
+                valor: amount,
+                descricao: `Depósito de R$ ${amount}`,
+            },
+            { transaction: t }
+        );
+
+        const carteira = await db.carteira.findOne({ where: { userId }, transaction: t });
+        await carteira.increment("saldoDinheiro", { by: amount, transaction: t });
+
+        await t.commit();
+
+        return res.status(200).json({ message: "Depósito realizado com sucesso" });
+    } catch (error) {
+        await t.rollback();
+        return res.status(500).json({ message: "Erro ao processar depósito", error });
+    }
+});
+

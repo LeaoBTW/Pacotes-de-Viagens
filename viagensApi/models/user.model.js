@@ -36,16 +36,6 @@ const userModel = (sequelize, DataTypes) => {
       allowNull: false,
       defaultValue: 'CLIENTE',
     },
-    saldoDinheiro: {
-        type: DataTypes.DOUBLE,
-        allowNull: false,
-        defaultValue: 0,
-    },
-    saldoMilhas: {
-        type: DataTypes.DOUBLE,
-        allowNull: false,
-        defaultValue: 0,
-    },
   });
 
   user.beforeCreate(async (user, options) => {

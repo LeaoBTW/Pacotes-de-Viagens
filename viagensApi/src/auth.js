@@ -29,8 +29,13 @@ export const login = async (req, res) => {
       return res.status(401).json({ message: "E-mail ou senha inválidos (2)!" });
     }
 
+    const payload = {
+      id: user.id,
+      email: user.email,
+      perfil: user.perfil,
+    };
     const accessToken = jsonwebtoken.sign(
-      { id: user.id, email: user.email, perfil: user.perfil },
+      payload,
       PRIVATE_KEY,
       { expiresIn: "1h" }
     );
@@ -70,7 +75,7 @@ export const tokenValidated = (req, res, next) => {
 
   try {
     const payload = jsonwebtoken.verify(token, PRIVATE_KEY);
-    req.user = payload.user;
+    req.user = payload;
     if (!req.user) {
       return res.status(401).json({ message: "Token inválido ou malformado." });
     }

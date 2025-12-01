@@ -1,54 +1,94 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import axios from "axios";
+import { IP, PORT } from "@env";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const STORAGE_KEY = '@packages';
+const API_URL = `http://${IP}:${PORT}`;
 
-const defaultPackages = [
-  { id: 1, title: 'Pacote Rio de Janeiro', description: '4 dias em RJ', price: 499.9 },
-  { id: 2, title: 'Pacote Salvador', description: '5 dias em Salvador', price: 699.9 },
-];
+const getAuthToken = async () => {
+    return await AsyncStorage.getItem("@acessToken");
+};
 
-async function ensureInitialized() {
-  const raw = await AsyncStorage.getItem(STORAGE_KEY);
-  if (!raw) {
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(defaultPackages));
-    return defaultPackages;
-  }
-  return JSON.parse(raw);
-}
+const api = axios.create({
+    baseURL: API_URL,
+});
+
+api.interceptors.request.use(async (config) => {
+    const token = await getAuthToken();
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+});
+
 
 async function getAll() {
-  const items = await ensureInitialized();
-  return items;
+  try {
+    const response = await api.get('/packages');
+    return response.data;
+  } catch (error) {
+    console.error("Erro ao buscar pacotes:", error);
+    return [];
+  }
 }
 
 async function getById(id) {
-  const items = await ensureInitialized();
-  return items.find((p) => Number(p.id) === Number(id));
+    try {
+        const response = await api.get(`/packages/${id}`);
+        return response.data;
+    } catch (error) {
+        console.error("Erro ao buscar pacote:", error);
+        return null;
+    }
 }
 
 async function create(pkg) {
-  const items = await ensureInitialized();
-  const nextId = items.reduce((max, p) => Math.max(max, p.id), 0) + 1;
-  const newPkg = { id: nextId, ...pkg };
-  items.push(newPkg);
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  return newPkg;
+    try {
+        const response = await api.post('/packages', pkg);
+        return response.data;
+    } catch (error) {
+        console.error("Erro ao criar pacote:", error);
+        return null;
+    }
 }
 
 async function update(id, updates) {
-  const items = await ensureInitialized();
-  const idx = items.findIndex((p) => Number(p.id) === Number(id));
-  if (idx === -1) return null;
-  items[idx] = { ...items[idx], ...updates };
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  return items[idx];
+    try {
+        const response = await api.put(`/packages/${id}`, updates);
+        return response.data;
+    } catch (error) {
+        console.error("Erro ao atualizar pacote:", error);
+        return null;
+    }
 }
 
 async function remove(id) {
-  const items = await ensureInitialized();
-  const newItems = items.filter((p) => Number(p.id) !== Number(id));
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(newItems));
-  return true;
+    try {
+        await api.delete(`/packages/${id}`);
+        return true;
+    } catch (error) {
+        console.error("Erro ao remover pacote:", error);
+        return false;
+    }
+}
+
+async function purchase(purchaseDetails) {
+    try {
+        const response = await api.post('/packages/purchase', purchaseDetails);
+        return response.data;
+    } catch (error) {
+        console.error("Erro ao comprar pacote:", error.response.data);
+        return { error: error.response.data.message || "Erro ao processar a compra." };
+    }
+}
+
+async function getHistory() {
+    try {
+        const response = await api.get('/history');
+        return response.data;
+    } catch (error) {
+        console.error("Erro ao buscar histórico:", error);
+        return [];
+    }
 }
 
 export default {
@@ -57,4 +97,6 @@ export default {
   create,
   update,
   remove,
+  purchase,
+  getHistory,
 };

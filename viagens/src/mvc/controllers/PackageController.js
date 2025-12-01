@@ -20,10 +20,20 @@ async function deletePackage(id) {
   return await PackageModel.remove(id);
 }
 
+async function purchasePackage(purchaseDetails) {
+    return await PackageModel.purchase(purchaseDetails);
+}
+
+async function getHistory() {
+    return await PackageModel.getHistory();
+}
+
 export default {
   listPackages,
   getPackage,
   createPackage,
   updatePackage,
   deletePackage,
+  purchasePackage,
+  getHistory,
 };

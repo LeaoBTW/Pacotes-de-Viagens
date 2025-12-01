@@ -3,6 +3,8 @@ import dbConfig from "../config/database.js";
 import userModel from "./user.model.js";
 import carteiraModel from "./carteira.model.js";
 import transactionModel from "./transaction.model.js";
+import packageModel from "./package.model.js";
+import purchaseHistoryModel from "./purchaseHistory.model.js";
 
 const sequelize = new Sequelize({
   dialect: dbConfig.dialect,
@@ -18,6 +20,8 @@ db.sequelize = sequelize;
 db.user = userModel(sequelize, Sequelize.DataTypes);
 db.carteira = carteiraModel(sequelize, Sequelize.DataTypes);
 db.transaction = transactionModel(sequelize, Sequelize.DataTypes);
+db.package = packageModel(sequelize, Sequelize.DataTypes);
+db.purchaseHistory = purchaseHistoryModel(sequelize, Sequelize.DataTypes);
 
 Object.keys(db).forEach((modelName) => {
   if (db[modelName].associate) {

@@ -6,7 +6,6 @@ import { Pressable, StyleSheet, KeyboardAvoidingView, Linking } from "react-nati
 import { useEffect, useState } from "react";
 import { useAuth } from "./components/authProvider/AuthProvider";
 import { githubApi, loginApi, URL } from "../service/LoginService";
-import * as WebBrowser from 'expo-web-browser';
 
 const LoginView = ( {navigation} )=>{
 
@@ -32,8 +31,6 @@ const handleLogin = async () => {
 
   try {
     const response = await loginApi(email, senha); 
-    console.log("response View: " + response);
-
     if (response && response.accessToken) {
       login(response.accessToken, response.user);
     } else {

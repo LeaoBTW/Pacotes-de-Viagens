@@ -31,14 +31,24 @@ app.use(session({
 
 
         const adminExists = await db.user.findOne({ where: {email: "admin@gmail.com"}});
+        const userExists = await db.user.findOne({ where: {email: "user@gmail.com"}});
         if(!adminExists){
             await db.user.create({
-                nome: "Iago User",
+                nome: "Iago Silva",
                 email: "admin@gmail.com",
                 password: "123",
                 perfil: "AGENTE"
             });
             console.log("Usuário admin criado!");
+        }
+        if(!userExists){
+            await db.user.create({
+                nome: "Gabriel Leão",
+                email: "user@gmail.com",
+                password: "123",
+                perfil: "CLIENTE"
+            });
+            console.log("Usuário cliente criado!");
         }
 
         app.listen(port, () =>{
@@ -130,43 +140,7 @@ app.post("/auth/register", tokenValidated, isAdmin, async(req, res) => {
 })
 
 // app.post("/auth/login", login);
-app.post("/auth/login", async(req, res) =>{
-    const { login, password } = req.body;
-    const email = login;
-
-    if (!email || !password) {
-      return res
-        .status(400)
-        .json({ message: "E-mail e senha são obrigatórios." });
-    }
-
-    try {
-      const user = await db.user.findOne({ where: { email } });
-      if (!user || !user.password) {
-        return res
-          .status(401)
-          .json({ message: "E-mail ou senha inválidos(1)!" });
-      }
-
-      const isPasswordValid = await user.validPassword(password);
-      if (!isPasswordValid) {
-        return res
-          .status(401)
-          .json({ message: "E-mail ou senha inválidos(2)!" });
-      }
-
-      const payload = { id: user.id, email: user.email, perfil: user.perfil };
-      const accessToken = jsonwebtoken.sign({ user: payload }, PRIVATE_KEY, {
-        expiresIn: "1h",
-      });
-
-    return res.status(200).json({user: payload, accessToken});
-    } catch (error) {
-      return res
-        .status(500)
-        .json({ message: "Erro ao processar login.", error });
-    }
-});
+app.post("/auth/login", login);
 app.get("/auth/github", (req, res) => {
     const { redirect_uri } = req.query;
     req.session.redirect_uri = redirect_uri;
@@ -272,6 +246,18 @@ app.get("/private", (req, res) =>{
     return res.status(200).json({
         message: "Rota Privada",
         data: { userLogged: currentUser }
+    });
+});
+
+app.get("/agent", tokenValidated, isAdmin, (req, res) => {
+    return res.status(200).json({
+        message: "Rota do Agente"
+    });
+});
+
+app.get("/client", tokenValidated, (req, res) => {
+    return res.status(200).json({
+        message: "Rota do Cliente"
     });
 });
 

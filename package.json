@@ -24,5 +24,8 @@
   "homepage": "https://gitlab.com/aula-daves/vianna/2025-2/mobile/gabriel.leao/pacotedeviagens#readme",
   "devDependencies": {
     "concurrently": "^9.2.1"
+  },
+  "dependencies": {
+    "atob": "^2.1.2"
   }
 }

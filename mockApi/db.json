@@ -1,0 +1,144 @@
+{
+    "packages": [
+        {
+            "id": 1,
+            "destination": "Rio de Janeiro",
+            "description": "4 dias no Rio de Janeiro",
+            "price": 1200,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/14/10/2e/1e/rio-de-janeiro.jpg"
+        },
+        {
+            "id": 2,
+            "destination": "Salvador",
+            "description": "5 dias em Salvador",
+            "price": 1500,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/15/33/f7/8d/salvador.jpg"
+        },
+        {
+            "id": 3,
+            "destination": "Gramado",
+            "description": "3 dias em Gramado",
+            "price": 1100,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/0f/d7/c1/5e/gramado.jpg"
+        },
+        {
+            "id": 4,
+            "destination": "Manaus",
+            "description": "6 dias em Manaus",
+            "price": 1800,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/15/4d/46/b2/manaus.jpg"
+        },
+        {
+            "id": 5,
+            "destination": "Florianópolis",
+            "description": "7 dias em Florianópolis",
+            "price": 1600,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/14/c2/c0/4e/florianopolis.jpg"
+        },
+        {
+            "id": 6,
+            "destination": "Fortaleza",
+            "description": "5 dias em Fortaleza",
+            "price": 1400,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/15/33/f5/b3/fortaleza.jpg"
+        },
+        {
+            "id": 7,
+            "destination": "Porto Seguro",
+            "description": "6 dias em Porto Seguro",
+            "price": 1700,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/0f/c2/d5/17/porto-seguro.jpg"
+        },
+        {
+            "id": 8,
+            "destination": "Foz do Iguaçu",
+            "description": "4 dias em Foz do Iguaçu",
+            "price": 1300,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/14/10/2f/70/foz-do-iguacu.jpg"
+        },
+        {
+            "id": 9,
+            "destination": "Bonito",
+            "description": "5 dias em Bonito",
+            "price": 2000,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/0f/a4/d5/7a/bonito.jpg"
+        },
+        {
+            "id": 10,
+            "destination": "Jericoacoara",
+            "description": "6 dias em Jericoacoara",
+            "price": 1900,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/15/33/f6/c8/jericoacoara.jpg"
+        },
+        {
+            "id": 11,
+            "destination": "Maceió",
+            "description": "5 dias em Maceió",
+            "price": 1450,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/15/33/f5/d2/maceio.jpg"
+        },
+        {
+            "id": 12,
+            "destination": "Natal",
+            "description": "5 dias em Natal",
+            "price": 1350,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/15/33/f6/45/natal.jpg"
+        },
+        {
+            "id": 13,
+            "destination": "Búzios",
+            "description": "4 dias em Búzios",
+            "price": 1550,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/0f/c2/d4/e8/buzios.jpg"
+        },
+        {
+            "id": 14,
+            "destination": "Paraty",
+            "description": "3 dias em Paraty",
+            "price": 1250,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/0f/c2/d5/3a/paraty.jpg"
+        },
+        {
+            "id": 15,
+            "destination": "Campos do Jordão",
+            "description": "3 dias em Campos do Jordão",
+            "price": 1150,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/0f/d7/c1/8c/campos-do-jordao.jpg"
+        },
+        {
+            "id": 16,
+            "destination": "Recife",
+            "description": "5 dias em Recife",
+            "price": 1400,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/15/33/f6/78/recife.jpg"
+        },
+        {
+            "id": 17,
+            "destination": "Porto de Galinhas",
+            "description": "6 dias em Porto de Galinhas",
+            "price": 1650,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/15/33/f6/a2/porto-de-galinhas.jpg"
+        },
+        {
+            "id": 18,
+            "destination": "Chapada Diamantina",
+            "description": "7 dias na Chapada Diamantina",
+            "price": 1850,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/0f/a4/d5/b3/chapada-diamantina.jpg"
+        },
+        {
+            "id": 19,
+            "destination": "Fernando de Noronha",
+            "description": "5 dias em Fernando de Noronha",
+            "price": 3500,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/15/33/f5/f8/fernando-de-noronha.jpg"
+        },
+        {
+            "id": 20,
+            "destination": "Arraial do Cabo",
+            "description": "4 dias em Arraial do Cabo",
+            "price": 1300,
+            "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/0f/c2/d4/c5/arraial-do-cabo.jpg"
+        }
+    ]
+}

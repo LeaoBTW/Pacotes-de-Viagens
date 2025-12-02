@@ -8,6 +8,7 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "nodemon",
+    "reset-db": "node reset-db.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {

@@ -390,62 +390,98 @@ app.post("/packages/purchase", async (req, res) => {
 
 app.get("/history", async (req, res) => {
     const userId = req.user.id;
+    const { startDate, endDate, destination } = req.query;
+    
     try {
+        const where = { userId };
+        
+        if (startDate && endDate) {
+            where.createdAt = {
+                [db.Sequelize.Op.between]: [new Date(startDate), new Date(endDate)]
+            };
+        } else if (startDate) {
+            where.createdAt = {
+                [db.Sequelize.Op.gte]: new Date(startDate)
+            };
+        } else if (endDate) {
+            where.createdAt = {
+                [db.Sequelize.Op.lte]: new Date(endDate)
+            };
+        }
+        
+        if (destination) {
+            where.destination = {
+                [db.Sequelize.Op.like]: `%${destination}%`
+            };
+        }
+        
         const history = await db.purchaseHistory.findAll({
-            where: { userId },
+            where,
             order: [['createdAt', 'DESC']],
         });
+        
         res.status(200).json(history);
     } catch (error) {
         res.status(500).json({ message: "Erro ao buscar histórico de compras.", error });
     }
 });
 
-app.post("/history/cancel/:id", async (req, res) => {
+app.get("/dashboard/stats", async (req, res) => {
     const userId = req.user.id;
-    const { id } = req.params;
-
-    const t = await db.sequelize.transaction();
-
+    const { period } = req.query;
+    
     try {
-        const purchase = await db.purchaseHistory.findOne({
-            where: { id, userId },
-            transaction: t
+        const where = { userId };
+        
+        if (period) {
+            const now = new Date();
+            let startDate;
+            
+            switch(period) {
+                case '7days':
+                    startDate = new Date(now.setDate(now.getDate() - 7));
+                    break;
+                case '30days':
+                    startDate = new Date(now.setDate(now.getDate() - 30));
+                    break;
+                case '90days':
+                    startDate = new Date(now.setDate(now.getDate() - 90));
+                    break;
+                case 'year':
+                    startDate = new Date(now.setFullYear(now.getFullYear() - 1));
+                    break;
+                default:
+                    startDate = null;
+            }
+            
+            if (startDate) {
+                where.createdAt = {
+                    [db.Sequelize.Op.gte]: startDate
+                };
+            }
+        }
+        
+        const purchases = await db.purchaseHistory.findAll({ where });
+        
+        const totalSpent = purchases.reduce((sum, p) => sum + p.amountPaid, 0);
+        const totalMilesUsed = purchases.reduce((sum, p) => sum + p.milesUsed, 0);
+        const totalMilesEarned = purchases.reduce((sum, p) => sum + p.milesEarned, 0);
+        const totalPurchases = purchases.length;
+        
+        const carteira = await db.carteira.findOne({ where: { userId } });
+        
+        res.status(200).json({
+            totalSpent,
+            totalMilesUsed,
+            totalMilesEarned,
+            totalPurchases,
+            currentBalance: {
+                money: carteira?.saldoDinheiro || 0,
+                miles: carteira?.saldoMilhas || 0
+            }
         });
-
-        if (!purchase) {
-            await t.rollback();
-            return res.status(404).json({ message: "Compra não encontrada." });
-        }
-
-        if (purchase.status === 'CANCELADA') {
-            await t.rollback();
-            return res.status(400).json({ message: "Esta compra já foi cancelada." });
-        }
-
-        const carteira = await db.carteira.findOne({ where: { userId }, transaction: t });
-
-        carteira.saldoDinheiro += purchase.amountPaid;
-        carteira.saldoMilhas += purchase.milesUsed;
-        carteira.saldoMilhas -= purchase.milesEarned;
-        await carteira.save({ transaction: t });
-
-        purchase.status = 'CANCELADA';
-        await purchase.save({ transaction: t });
-
-        await db.transaction.create({
-            userId,
-            tipo: 'CANCELAMENTO',
-            valor: purchase.amountPaid,
-            descricao: `Cancelamento da compra: ${purchase.destination}`
-        }, { transaction: t });
-
-        await t.commit();
-        res.status(200).json({ message: "Compra cancelada com sucesso!" });
-
     } catch (error) {
-        await t.rollback();
-        res.status(500).json({ message: "Erro ao cancelar compra.", error: error.message });
+        res.status(500).json({ message: "Erro ao buscar estatísticas.", error: error.message });
     }
 });
 

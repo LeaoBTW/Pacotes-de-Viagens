@@ -91,16 +91,6 @@ async function getHistory() {
     }
 }
 
-async function cancelPurchase(id) {
-    try {
-        const response = await api.post(`/history/cancel/${id}`);
-        return response.data;
-    } catch (error) {
-        console.error("Erro ao cancelar compra:", error.response?.data);
-        return { error: error.response?.data?.message || "Erro ao cancelar compra." };
-    }
-}
-
 export default {
   getAll,
   getById,
@@ -109,5 +99,4 @@ export default {
   remove,
   purchase,
   getHistory,
-  cancelPurchase,
 };

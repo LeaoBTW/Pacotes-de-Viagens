@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, FlatList, ScrollView } from 'react-native';
-import { Card, Text, ActivityIndicator, TextInput, Button, Chip } from 'react-native-paper';
+import { View, StyleSheet, FlatList, ScrollView, Alert } from 'react-native';
+import { Card, Text, ActivityIndicator, TextInput, Button, Chip, Portal, Snackbar } from 'react-native-paper';
 import theme from './styles/theme';
 import PackageController from '../mvc/controllers/PackageController';
 import { useFocusEffect } from '@react-navigation/native';
@@ -11,6 +11,8 @@ export default function Historico() {
     const [loading, setLoading] = useState(true);
     const [searchDestination, setSearchDestination] = useState('');
     const [filterPeriod, setFilterPeriod] = useState('all');
+    const [canceling, setCanceling] = useState(null);
+    const [snack, setSnack] = useState({ visible: false, message: "" });
 
     const loadHistory = async () => {
         setLoading(true);
@@ -57,6 +59,34 @@ export default function Historico() {
         setFilteredHistory(history);
     };
 
+    const handleCancelPurchase = (item) => {
+        Alert.alert(
+            "Cancelar Compra",
+            `Deseja realmente cancelar a compra de ${item.destination}?\n\nVocê receberá de volta:\n• R$ ${item.amountPaid.toFixed(2)}\n• ${item.milesUsed} milhas\n\nSerá descontado:\n• ${item.milesEarned} milhas ganhas`,
+            [
+                { text: "Não", style: "cancel" },
+                { 
+                    text: "Sim, Cancelar", 
+                    style: "destructive",
+                    onPress: () => confirmCancel(item.id)
+                }
+            ]
+        );
+    };
+
+    const confirmCancel = async (id) => {
+        setCanceling(id);
+        const result = await PackageController.cancelPurchase(id);
+        
+        if (result && !result.error) {
+            setSnack({ visible: true, message: "Compra cancelada com sucesso!" });
+            loadHistory();
+        } else {
+            setSnack({ visible: true, message: result.error || "Erro ao cancelar compra." });
+        }
+        setCanceling(null);
+    };
+
     useFocusEffect(
         useCallback(() => {
             loadHistory();
@@ -73,6 +103,15 @@ export default function Historico() {
 
     return (
         <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+            <Portal>
+                <Snackbar
+                    visible={snack.visible}
+                    onDismiss={() => setSnack({ ...snack, visible: false })}
+                    action={{ label: 'Fechar', onPress: () => setSnack({ ...snack, visible: false }) }}
+                >
+                    {snack.message}
+                </Snackbar>
+            </Portal>
             <View style={styles.filterContainer}>
                 <Text style={styles.filterTitle}>Filtros</Text>
 
@@ -133,7 +172,26 @@ export default function Historico() {
                 keyExtractor={(item) => item.id.toString()}
                 renderItem={({ item }) => (
                     <Card style={styles.card}>
-                        <Card.Title title={`Compra: ${item.destination}`} />
+                        <Card.Title 
+                            title={`Compra: ${item.destination}`}
+                            right={() => (
+                                item.status === 'CANCELADA' ? (
+                                    <Chip 
+                                        style={styles.canceledChip}
+                                        textStyle={styles.chipText}
+                                    >
+                                        CANCELADA
+                                    </Chip>
+                                ) : (
+                                    <Chip 
+                                        style={styles.activeChip}
+                                        textStyle={styles.chipText}
+                                    >
+                                        ATIVA
+                                    </Chip>
+                                )
+                            )}
+                        />
                         <Card.Content>
                             <Text>Valor Pago: R$ {item.amountPaid.toFixed(2)}</Text>
                             <Text>Milhas Usadas: {item.milesUsed}</Text>
@@ -143,6 +201,19 @@ export default function Historico() {
                                 {new Date(item.createdAt).toLocaleTimeString('pt-BR')}
                             </Text>
                         </Card.Content>
+                        {item.status !== 'CANCELADA' && (
+                            <Card.Actions>
+                                <Button 
+                                    mode="outlined" 
+                                    onPress={() => handleCancelPurchase(item)}
+                                    loading={canceling === item.id}
+                                    disabled={canceling === item.id}
+                                    textColor="#d32f2f"
+                                >
+                                    Cancelar Compra
+                                </Button>
+                            </Card.Actions>
+                        )}
                     </Card>
                 )}
                 ListEmptyComponent={
@@ -215,5 +286,17 @@ const styles = StyleSheet.create({
     emptyText: {
         textAlign: 'center',
         color: '#666',
+    },
+    activeChip: {
+        backgroundColor: '#4caf50',
+        marginRight: 8,
+    },
+    canceledChip: {
+        backgroundColor: '#f44336',
+        marginRight: 8,
+    },
+    chipText: {
+        color: '#fff',
+        fontSize: 12,
     },
 });

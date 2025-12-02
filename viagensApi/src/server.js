@@ -485,6 +485,61 @@ app.get("/dashboard/stats", async (req, res) => {
     }
 });
 
+app.post("/history/cancel/:id", async (req, res) => {
+    const userId = req.user.id;
+    const { id } = req.params;
+
+    const t = await db.sequelize.transaction();
+
+    try {
+        const purchase = await db.purchaseHistory.findOne({
+            where: { id, userId },
+            transaction: t
+        });
+
+        if (!purchase) {
+            await t.rollback();
+            return res.status(404).json({ message: "Compra não encontrada." });
+        }
+
+        if (purchase.status === 'CANCELADA') {
+            await t.rollback();
+            return res.status(400).json({ message: "Esta compra já foi cancelada." });
+        }
+
+        const carteira = await db.carteira.findOne({ where: { userId }, transaction: t });
+
+        carteira.saldoDinheiro += purchase.amountPaid;
+        carteira.saldoMilhas += purchase.milesUsed;
+        carteira.saldoMilhas -= purchase.milesEarned;
+        await carteira.save({ transaction: t });
+
+        purchase.status = 'CANCELADA';
+        await purchase.save({ transaction: t });
+
+        await db.transaction.create({
+            userId,
+            tipo: 'CANCELAMENTO',
+            valor: purchase.amountPaid,
+            descricao: `Cancelamento da compra: ${purchase.destination}`
+        }, { transaction: t });
+
+        await t.commit();
+        res.status(200).json({ 
+            message: "Compra cancelada com sucesso!",
+            refund: {
+                money: purchase.amountPaid,
+                milesUsed: purchase.milesUsed,
+                milesEarned: purchase.milesEarned
+            }
+        });
+
+    } catch (error) {
+        await t.rollback();
+        res.status(500).json({ message: "Erro ao cancelar compra.", error: error.message });
+    }
+});
+
 app.get("/private", (req, res) =>{
     const currentUser = req.user;
     return res.status(200).json({

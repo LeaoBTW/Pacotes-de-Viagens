@@ -27,6 +27,11 @@ const purchaseHistoryModel = (sequelize, DataTypes) => {
         allowNull: false,
         defaultValue: 0,
       },
+      status: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        defaultValue: 'ATIVA',
+      },
     });
   
     PurchaseHistory.associate = (models) => {

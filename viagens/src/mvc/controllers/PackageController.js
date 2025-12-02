@@ -28,6 +28,10 @@ async function getHistory() {
     return await PackageModel.getHistory();
 }
 
+async function cancelPurchase(id) {
+    return await PackageModel.cancelPurchase(id);
+}
+
 export default {
   listPackages,
   getPackage,
@@ -36,4 +40,5 @@ export default {
   deletePackage,
   purchasePackage,
   getHistory,
+  cancelPurchase,
 };

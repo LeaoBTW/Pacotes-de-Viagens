@@ -4,13 +4,14 @@ import { Card, Button, Text, RadioButton, TextInput, ActivityIndicator, Snackbar
 import theme from './styles/theme';
 import PackageController from '../mvc/controllers/PackageController';
 import { getWallet } from '../service/CarteiraService';
+import { getPackageById, purchaseMockPackage } from '../service/MockService';
 import { useFocusEffect } from '@react-navigation/native';
 
 export default function CotacaoCompra({ route, navigation }) {
-    const { id } = route.params || {};
-    const [pacote, setPacote] = useState(null);
+    const { id, isMock, packageData } = route.params || {};
+    const [pacote, setPacote] = useState(packageData || null);
     const [wallet, setWallet] = useState(null);
-    const [paymentMethod, setPaymentMethod] = useState('money'); // money, miles, both
+    const [paymentMethod, setPaymentMethod] = useState('money'); 
     const [milesToUse, setMilesToUse] = useState('');
     const [moneyToPay, setMoneyToPay] = useState(0);
     const [loading, setLoading] = useState(true);
@@ -19,21 +20,26 @@ export default function CotacaoCompra({ route, navigation }) {
     const loadData = async () => {
         if (id) {
             setLoading(true);
-            const [p, w] = await Promise.all([
-                PackageController.getPackage(id),
-                getWallet()
-            ]);
+            let p = packageData;
+            if (!p) {
+                if (isMock) {
+                    p = await getPackageById(id);
+                } else {
+                    p = await PackageController.getPackage(id);
+                }
+            }
+            const w = await getWallet();
             setPacote(p);
             setWallet(w);
             setMoneyToPay(p?.price || 0);
-            setLoading(false);
         }
+        setLoading(false);
     };
 
     useFocusEffect(
         useCallback(() => {
             loadData();
-        }, [id])
+        }, [id, isMock])
     );
 
     useEffect(() => {
@@ -54,20 +60,38 @@ export default function CotacaoCompra({ route, navigation }) {
 
     const handlePurchase = async () => {
         setLoading(true);
-        const purchaseDetails = {
-            packageId: id,
-            paymentMethod,
-            milesToUse: paymentMethod !== 'money' ? parseFloat(milesToUse) : 0,
-        };
-
-        const result = await PackageController.purchasePackage(purchaseDetails);
-
-        if (result && !result.error) {
-            setSnack({ visible: true, message: "Compra realizada com sucesso!" });
-            setTimeout(() => navigation.navigate('Historico'), 2000);
+        
+        if (isMock) {
+            const purchaseDetails = {
+                destination: pacote.destination,
+                price: pacote.price,
+                paymentMethod,
+                milesToUse: paymentMethod !== 'money' ? parseFloat(milesToUse) : 0,
+            };
+            const result = await purchaseMockPackage(purchaseDetails);
+            
+            if (result && !result.error) {
+                setSnack({ visible: true, message: "Compra realizada com sucesso!" });
+                setTimeout(() => navigation.navigate('Historico'), 2000);
+            } else {
+                setSnack({ visible: true, message: result.error || "Erro ao processar a compra." });
+            }
         } else {
-            setSnack({ visible: true, message: result.error || "Erro ao processar a compra." });
+            const purchaseDetails = {
+                packageId: id,
+                paymentMethod,
+                milesToUse: paymentMethod !== 'money' ? parseFloat(milesToUse) : 0,
+            };
+            const result = await PackageController.purchasePackage(purchaseDetails);
+
+            if (result && !result.error) {
+                setSnack({ visible: true, message: "Compra realizada com sucesso!" });
+                setTimeout(() => navigation.navigate('Historico'), 2000);
+            } else {
+                setSnack({ visible: true, message: result.error || "Erro ao processar a compra." });
+            }
         }
+        
         setLoading(false);
     };
 

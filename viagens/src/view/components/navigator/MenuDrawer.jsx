@@ -3,6 +3,9 @@ import HomeView from "../../HomeView";
 import PacotesList from "../../PacotesList";
 import PacoteDetail from "../../PacoteDetail";
 import CotacaoCompra from "../../CotacaoCompra";
+import CotacaoExterna from "../../CotacaoExterna";
+import PacotesAmadeus from "../../PacotesAmadeus";
+import PacotesMock from "../../PacotesMock";
 import Carteira from "../../Carteira";
 import Historico from "../../Historico";
 import Perfil from "../../Perfil";
@@ -44,6 +47,26 @@ const MenuDrawer = () => {
           ),
         }}
       />
+      {/* <Drawer.Screen
+        name="PacotesAmadeus"
+        component={PacotesAmadeus}
+        options={{ 
+          title: 'Ofertas de Viagem',
+          drawerIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="earth" size={size} color={color} />
+          )
+        }}
+      /> */}
+      <Drawer.Screen
+        name="PacotesMock"
+        component={PacotesMock}
+        options={{ 
+          title: 'Pacotes Nacionais',
+          drawerIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="beach" size={size} color={color} />
+          )
+        }}
+      />
       <Drawer.Screen
         name="PacoteDetail"
         component={PacoteDetail}
@@ -56,6 +79,13 @@ const MenuDrawer = () => {
           <MaterialCommunityIcons name="cart" size={size} color={color} />
         )}}
       />
+      {/* <Drawer.Screen
+        name="CotacaoExterna"
+        component={CotacaoExterna}
+        options={{ title: 'Cotação API Externa', drawerIcon: ({ color, size }) => (
+          <MaterialCommunityIcons name="cloud-search" size={size} color={color} />
+        )}}
+      /> */}
       <Drawer.Screen
         name="Carteira"
         component={Carteira}

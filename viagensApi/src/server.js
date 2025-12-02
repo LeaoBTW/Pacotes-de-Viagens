@@ -8,6 +8,8 @@ import bcrypt from "bcryptjs"
 import axios from "axios";
 import session from "express-session";
 import qs from "query-string";
+import * as amadeusService from "./services/amadeusService.js";
+import * as mockApiService from "./services/mockApiService.js";
 
 
 dotenv.config();
@@ -63,7 +65,7 @@ app.use(session({
         }
 
         app.listen(port, () =>{
-            console.log(`Aplicação rodando na port http://localhost:${port}`);
+            console.log(`Aplicação rodando na port http://localhost:${process.env.PORT}`);
         });
 
     } catch(error){
@@ -348,21 +350,19 @@ app.post("/packages/purchase", async (req, res) => {
                 await t.rollback();
                 return res.status(400).json({ message: "Saldo em dinheiro insuficiente." });
             }
-        } else { // money
+        } else { 
             if (carteira.saldoDinheiro < moneyToPay) {
                 await t.rollback();
                 return res.status(400).json({ message: "Saldo em dinheiro insuficiente." });
             }
-            milesEarned = moneyToPay; // 1 real = 1 milha
+            milesEarned = moneyToPay; 
         }
 
-        // Update wallet
         carteira.saldoDinheiro -= moneyToPay;
         carteira.saldoMilhas -= milesToPay;
         carteira.saldoMilhas += milesEarned;
         await carteira.save({ transaction: t });
 
-        // Create transaction record
         await db.transaction.create({
             userId,
             tipo: 'COMPRA',
@@ -370,7 +370,6 @@ app.post("/packages/purchase", async (req, res) => {
             descricao: `Compra do pacote: ${packageToBuy.destination}`
         }, { transaction: t });
 
-        // Create purchase history record
         await db.purchaseHistory.create({
             userId,
             packageId,
@@ -399,6 +398,54 @@ app.get("/history", async (req, res) => {
         res.status(200).json(history);
     } catch (error) {
         res.status(500).json({ message: "Erro ao buscar histórico de compras.", error });
+    }
+});
+
+app.post("/history/cancel/:id", async (req, res) => {
+    const userId = req.user.id;
+    const { id } = req.params;
+
+    const t = await db.sequelize.transaction();
+
+    try {
+        const purchase = await db.purchaseHistory.findOne({
+            where: { id, userId },
+            transaction: t
+        });
+
+        if (!purchase) {
+            await t.rollback();
+            return res.status(404).json({ message: "Compra não encontrada." });
+        }
+
+        if (purchase.status === 'CANCELADA') {
+            await t.rollback();
+            return res.status(400).json({ message: "Esta compra já foi cancelada." });
+        }
+
+        const carteira = await db.carteira.findOne({ where: { userId }, transaction: t });
+
+        carteira.saldoDinheiro += purchase.amountPaid;
+        carteira.saldoMilhas += purchase.milesUsed;
+        carteira.saldoMilhas -= purchase.milesEarned;
+        await carteira.save({ transaction: t });
+
+        purchase.status = 'CANCELADA';
+        await purchase.save({ transaction: t });
+
+        await db.transaction.create({
+            userId,
+            tipo: 'CANCELAMENTO',
+            valor: purchase.amountPaid,
+            descricao: `Cancelamento da compra: ${purchase.destination}`
+        }, { transaction: t });
+
+        await t.commit();
+        res.status(200).json({ message: "Compra cancelada com sucesso!" });
+
+    } catch (error) {
+        await t.rollback();
+        res.status(500).json({ message: "Erro ao cancelar compra.", error: error.message });
     }
 });
 
@@ -478,6 +525,416 @@ app.post("/carteira/depositar", tokenValidated, async (req, res) => {
     } catch (error) {
         await t.rollback();
         return res.status(500).json({ message: "Erro ao processar depósito", error });
+    }
+});
+
+app.post("/amadeus/quote", tokenValidated, async (req, res) => {
+    try {
+        const { origin, destination, departureDate, returnDate, adults } = req.body;
+
+        if (!origin || !destination || !departureDate) {
+            return res.status(400).json({ 
+                message: "Parâmetros obrigatórios: origin, destination, departureDate" 
+            });
+        }
+
+        const quote = await amadeusService.getPackageQuote({
+            origin,
+            destination,
+            departureDate,
+            returnDate: returnDate || null,
+            adults: parseInt(adults) || 1,
+        });
+
+        return res.status(200).json(quote);
+    } catch (error) {
+        console.error("Erro ao buscar cotação:", error);
+        return res.status(500).json({ 
+            message: "Erro ao buscar cotação", 
+            error: error.message 
+        });
+    }
+});
+
+app.post("/amadeus/flights", tokenValidated, async (req, res) => {
+    try {
+        const { origin, destination, departureDate, returnDate, adults } = req.body;
+
+        if (!origin || !destination || !departureDate) {
+            return res.status(400).json({ 
+                message: "Parâmetros obrigatórios: origin, destination, departureDate" 
+            });
+        }
+
+        const flights = await amadeusService.searchFlightOffers({
+            origin,
+            destination,
+            departureDate,
+            returnDate: returnDate || null,
+            adults: parseInt(adults) || 1,
+        });
+
+        return res.status(200).json(flights);
+    } catch (error) {
+        console.error("Erro ao buscar voos:", error);
+        return res.status(500).json({ 
+            message: "Erro ao buscar voos", 
+            error: error.message 
+        });
+    }
+});
+
+app.post("/amadeus/hotels", tokenValidated, async (req, res) => {
+    try {
+        const { cityCode } = req.body;
+
+        if (!cityCode) {
+            return res.status(400).json({ 
+                message: "Parâmetro obrigatório: cityCode" 
+            });
+        }
+
+        const hotels = await amadeusService.searchHotelsByCity({ cityCode });
+
+        return res.status(200).json(hotels);
+    } catch (error) {
+        console.error("Erro ao buscar hotéis:", error);
+        return res.status(500).json({ 
+            message: "Erro ao buscar hotéis", 
+            error: error.message 
+        });
+    }
+});
+
+app.post("/amadeus/hotel-offers", tokenValidated, async (req, res) => {
+    try {
+        const { hotelIds, checkInDate, checkOutDate, adults } = req.body;
+
+        if (!hotelIds || !checkInDate || !checkOutDate) {
+            return res.status(400).json({ 
+                message: "Parâmetros obrigatórios: hotelIds, checkInDate, checkOutDate" 
+            });
+        }
+
+        const offers = await amadeusService.searchHotelOffers({
+            hotelIds: Array.isArray(hotelIds) ? hotelIds : [hotelIds],
+            checkInDate,
+            checkOutDate,
+            adults: parseInt(adults) || 1,
+        });
+
+        return res.status(200).json(offers);
+    } catch (error) {
+        console.error("Erro ao buscar ofertas de hotéis:", error);
+        return res.status(500).json({ 
+            message: "Erro ao buscar ofertas de hotéis", 
+            error: error.message 
+        });
+    }
+});
+
+app.post("/amadeus/calculate-payment", tokenValidated, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const { totalPrice, milesToUse } = req.body;
+
+        if (!totalPrice || milesToUse === undefined) {
+            return res.status(400).json({ 
+                message: "Parâmetros obrigatórios: totalPrice, milesToUse" 
+            });
+        }
+
+        const carteira = await db.carteira.findOne({ where: { userId } });
+        if (!carteira) {
+            return res.status(404).json({ message: "Carteira não encontrada" });
+        }
+
+        const payment = amadeusService.calculateMixedPayment(
+            parseFloat(totalPrice),
+            parseInt(milesToUse),
+            carteira.saldoMilhas
+        );
+
+        return res.status(200).json(payment);
+    } catch (error) {
+        console.error("Erro ao calcular pagamento:", error);
+        return res.status(500).json({ 
+            message: "Erro ao calcular pagamento", 
+            error: error.message 
+        });
+    }
+});
+
+app.get("/mock/packages", tokenValidated, async (req, res) => {
+    try {
+        const packages = await mockApiService.getAllPackages();
+        return res.status(200).json(packages);
+    } catch (error) {
+        console.error("Erro ao buscar pacotes mock:", error);
+        return res.status(500).json({ 
+            message: "Erro ao buscar pacotes mock", 
+            error: error.message 
+        });
+    }
+});
+
+app.get("/mock/packages/random", tokenValidated, async (req, res) => {
+    try {
+        const { count } = req.query;
+        const packages = await mockApiService.getRandomPackages(parseInt(count) || 5);
+        return res.status(200).json(packages);
+    } catch (error) {
+        console.error("Erro ao buscar pacotes aleatórios:", error);
+        return res.status(500).json({ 
+            message: "Erro ao buscar pacotes aleatórios", 
+            error: error.message 
+        });
+    }
+});
+
+app.get("/mock/packages/:id", tokenValidated, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const packageItem = await mockApiService.getPackageById(id);
+        
+        if (!packageItem) {
+            return res.status(404).json({ message: "Pacote não encontrado" });
+        }
+        
+        return res.status(200).json(packageItem);
+    } catch (error) {
+        console.error("Erro ao buscar pacote:", error);
+        return res.status(500).json({ 
+            message: "Erro ao buscar pacote", 
+            error: error.message 
+        });
+    }
+});
+
+app.get("/mock/packages/search/:query", tokenValidated, async (req, res) => {
+    try {
+        const { query } = req.params;
+        const packages = await mockApiService.searchPackages(query);
+        return res.status(200).json(packages);
+    } catch (error) {
+        console.error("Erro ao buscar pacotes:", error);
+        return res.status(500).json({ 
+            message: "Erro ao buscar pacotes", 
+            error: error.message 
+        });
+    }
+});
+
+app.get("/mock/packages/price/:min/:max", tokenValidated, async (req, res) => {
+    try {
+        const { min, max } = req.params;
+        const packages = await mockApiService.getPackagesByPriceRange(
+            parseFloat(min), 
+            parseFloat(max)
+        );
+        return res.status(200).json(packages);
+    } catch (error) {
+        console.error("Erro ao buscar pacotes por preço:", error);
+        return res.status(500).json({ 
+            message: "Erro ao buscar pacotes por preço", 
+            error: error.message 
+        });
+    }
+});
+
+app.post("/mock/packages/purchase", tokenValidated, async (req, res) => {
+    const userId = req.user.id;
+    const { destination, price, paymentMethod, milesToUse } = req.body;
+
+    const t = await db.sequelize.transaction();
+
+    try {
+        if (!destination || !price) {
+            await t.rollback();
+            return res.status(400).json({ message: "Dados do pacote incompletos." });
+        }
+
+        const carteira = await db.carteira.findOne({ where: { userId }, transaction: t });
+        let moneyToPay = parseFloat(price);
+        let milesToPay = 0;
+        let milesEarned = 0;
+
+        if (paymentMethod === 'miles') {
+            milesToPay = moneyToPay * 10;
+            if (carteira.saldoMilhas < milesToPay) {
+                await t.rollback();
+                return res.status(400).json({ message: "Milhas insuficientes." });
+            }
+            moneyToPay = 0;
+        } else if (paymentMethod === 'both') {
+            milesToPay = parseFloat(milesToUse) || 0;
+            if (carteira.saldoMilhas < milesToPay) {
+                await t.rollback();
+                return res.status(400).json({ message: "Milhas insuficientes." });
+            }
+            moneyToPay = price - (milesToPay / 10);
+            if (carteira.saldoDinheiro < moneyToPay) {
+                await t.rollback();
+                return res.status(400).json({ message: "Saldo em dinheiro insuficiente." });
+            }
+        } else {
+            if (carteira.saldoDinheiro < moneyToPay) {
+                await t.rollback();
+                return res.status(400).json({ message: "Saldo em dinheiro insuficiente." });
+            }
+            milesEarned = moneyToPay;
+        }
+
+        carteira.saldoDinheiro -= moneyToPay;
+        carteira.saldoMilhas -= milesToPay;
+        carteira.saldoMilhas += milesEarned;
+        await carteira.save({ transaction: t });
+
+        await db.transaction.create({
+            userId,
+            tipo: 'COMPRA',
+            valor: price,
+            descricao: `Compra do pacote: ${destination}`
+        }, { transaction: t });
+
+        await db.purchaseHistory.create({
+            userId,
+            packageId: 0,
+            destination: destination,
+            amountPaid: moneyToPay,
+            milesUsed: milesToPay,
+            milesEarned: milesEarned,
+        }, { transaction: t });
+
+        await t.commit();
+        res.status(200).json({ message: "Compra realizada com sucesso!" });
+
+    } catch (error) {
+        await t.rollback();
+        res.status(500).json({ message: "Erro ao processar a compra.", error: error.message });
+    }
+});
+
+app.get("/amadeus/packages", tokenValidated, async (req, res) => {
+    try {
+        const { origin, maxResults } = req.query;
+
+        const packages = await amadeusService.getReadyPackages({
+            origin: origin || "GRU",
+            maxResults: parseInt(maxResults) || 10,
+        });
+
+        return res.status(200).json(packages);
+    } catch (error) {
+        console.error("Erro ao buscar pacotes prontos:", error);
+        return res.status(500).json({ 
+            message: "Erro ao buscar pacotes prontos", 
+            error: error.message 
+        });
+    }
+});
+
+app.post("/amadeus/purchase", tokenValidated, async (req, res) => {
+    const userId = req.user.id;
+    const { 
+        destination, 
+        totalPrice, 
+        paymentMethod, 
+        milesToUse,
+        flightPrice,
+        hotelPrice 
+    } = req.body;
+
+    const t = await db.sequelize.transaction();
+
+    try {
+        if (!destination || !totalPrice || !paymentMethod) {
+            await t.rollback();
+            return res.status(400).json({ 
+                message: "Parâmetros obrigatórios: destination, totalPrice, paymentMethod" 
+            });
+        }
+
+        const carteira = await db.carteira.findOne({ where: { userId }, transaction: t });
+        if (!carteira) {
+            await t.rollback();
+            return res.status(404).json({ message: "Carteira não encontrada" });
+        }
+
+        let moneyToPay = parseFloat(totalPrice);
+        let milesToPay = 0;
+        let milesEarned = 0;
+
+        if (paymentMethod === 'miles') {
+            milesToPay = amadeusService.convertToMiles(moneyToPay);
+            if (carteira.saldoMilhas < milesToPay) {
+                await t.rollback();
+                return res.status(400).json({ message: "Milhas insuficientes." });
+            }
+            moneyToPay = 0;
+        } else if (paymentMethod === 'both') {
+            milesToPay = parseInt(milesToUse) || 0;
+            if (carteira.saldoMilhas < milesToPay) {
+                await t.rollback();
+                return res.status(400).json({ message: "Milhas insuficientes." });
+            }
+            moneyToPay = totalPrice - amadeusService.convertToCurrency(milesToPay);
+            if (carteira.saldoDinheiro < moneyToPay) {
+                await t.rollback();
+                return res.status(400).json({ message: "Saldo em dinheiro insuficiente." });
+            }
+            milesEarned = Math.round(moneyToPay);
+        } else { 
+            if (carteira.saldoDinheiro < moneyToPay) {
+                await t.rollback();
+                return res.status(400).json({ message: "Saldo em dinheiro insuficiente." });
+            }
+            milesEarned = Math.round(moneyToPay);
+        }
+
+        carteira.saldoDinheiro -= moneyToPay;
+        carteira.saldoMilhas -= milesToPay;
+        carteira.saldoMilhas += milesEarned;
+        await carteira.save({ transaction: t });
+
+        await db.transaction.create({
+            userId,
+            tipo: 'COMPRA_EXTERNA',
+            valor: totalPrice,
+            descricao: `Compra de pacote externo: ${destination}`
+        }, { transaction: t });
+
+        await db.purchaseHistory.create({
+            userId,
+            packageId: null, 
+            destination,
+            amountPaid: moneyToPay,
+            milesUsed: milesToPay,
+            milesEarned: milesEarned,
+        }, { transaction: t });
+
+        await t.commit();
+        
+        return res.status(200).json({ 
+            message: "Compra realizada com sucesso!",
+            details: {
+                moneyPaid: moneyToPay,
+                milesUsed: milesToPay,
+                milesEarned: milesEarned,
+                newBalance: {
+                    money: carteira.saldoDinheiro,
+                    miles: carteira.saldoMilhas
+                }
+            }
+        });
+
+    } catch (error) {
+        await t.rollback();
+        console.error("Erro ao processar compra:", error);
+        return res.status(500).json({ 
+            message: "Erro ao processar a compra.", 
+            error: error.message 
+        });
     }
 });
 

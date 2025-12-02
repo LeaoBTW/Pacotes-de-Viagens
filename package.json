@@ -6,9 +6,11 @@
   "private": true,
   "scripts": {
     "dev": "concurrently -n \"BACKEND,FRONTEND\" -c \"yellow,magenta\" \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:all": "concurrently -n \"MOCK,BACKEND,FRONTEND\" -c \"cyan,yellow,magenta\" \"npm run dev:mock\" \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:backend": "cd viagensApi && npx nodemon",
     "dev:frontend": "cd viagens && npm run android",
-    "config": "cd viagensApi && npm install && cd ../viagens && npm install && npm run env && cd .. && npm install"
+    "dev:mock": "cd mockApi && npm start",
+    "config": "cd viagensApi && npm install && cd ../viagens && npm install && npm run env && cd ../mockApi && npm install && cd .. && npm install"
   },
   "repository": {
     "type": "git",

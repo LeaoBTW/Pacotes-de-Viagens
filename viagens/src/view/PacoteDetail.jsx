@@ -3,10 +3,11 @@ import { View, StyleSheet, Image } from 'react-native';
 import { Card, Button, Text, ActivityIndicator } from 'react-native-paper';
 import theme from './styles/theme';
 import PackageController from '../mvc/controllers/PackageController';
+import { getPackageById } from '../service/MockService';
 import { useFocusEffect } from '@react-navigation/native';
 
 export default function PacoteDetail({ route, navigation }){
-  const { id } = route.params || {};
+  const { id, isMock } = route.params || {};
   const [pacote, setPacote] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -19,7 +20,12 @@ export default function PacoteDetail({ route, navigation }){
   const load = async ()=>{
     if(id) {
         setLoading(true);
-        const p = await PackageController.getPackage(id);
+        let p;
+        if (isMock) {
+            p = await getPackageById(id);
+        } else {
+            p = await PackageController.getPackage(id);
+        }
         setPacote(p);
         setLoading(false);
     }
@@ -28,7 +34,7 @@ export default function PacoteDetail({ route, navigation }){
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [id])
+    }, [id, isMock])
   );
 
   if(loading) return <ActivityIndicator animating={true} style={{flex: 1, justifyContent: 'center'}} />;
@@ -44,7 +50,11 @@ export default function PacoteDetail({ route, navigation }){
           <Text style={styles.price}>R$ {pacote.price.toFixed(2)}</Text>
         </Card.Content>
         <Card.Actions>
-          <Button mode="contained" onPress={()=> navigation.navigate('CotacaoCompra', { id: pacote.id })}>Comprar</Button>
+          <Button mode="contained" onPress={()=> navigation.navigate('CotacaoCompra', { 
+            id: pacote.id, 
+            isMock: isMock,
+            packageData: pacote 
+          })}>Comprar</Button>
         </Card.Actions>
       </Card>
     </View>

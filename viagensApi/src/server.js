@@ -65,6 +65,8 @@ app.use(session({
         }
 
         app.listen(port, () =>{
+            console.log(`IP: ${process.env.IP}`);
+            
             console.log(`Aplicação rodando na port http://localhost:${process.env.PORT}`);
         });
 

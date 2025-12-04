@@ -1,0 +1,7 @@
+# Ignora arquivos e pastas desnecessários para a imagem Docker final
+node_modules
+.env
+.git
+.gitignore
+Dockerfile
+README.md

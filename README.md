@@ -1,53 +1,36 @@
-Configuração do Ambiente Local
+# Setup
+O backend do projeto está na AWS em uma máquina chamada servidorMobile , será necessario adiconar ao projeto um arquivo .env que siga o padrão do arquivo .env.example.
 
-Este guia vai te ajudar a descobrir o seu endereço IP local e criar o arquivo ``.env.local`` com ele.
-Esse IP será usado para conectar o projeto à sua máquina local ou à rede local.
+É necessario adiconar pelo menos a variavel IP no .env para se conectar ao backend (viagensApi):
+````.env
+IP=100.30.107.136
+````
 
-🔍 Passo 1: Descobrir seu IP local
-💻 Windows
+---------------------------------------------------------
+# Usuários de teste:
 
-Abra o Prompt de Comando (CMD).
+### Agente:
 
-Digite o comando:
+Email: 
 ```
-ipconfig
+admin@gmail.com
+
+```` 
+Senha:
 ```
-
-
-Procure a linha parecida com:
-```
-Endereço IPv4. . . . . . . . . . . . : 192.168.x.x
-```
-
-
-Anote o número (exemplo: 192.168.0.105).
-
-🗂️ Passo 2: Criar o arquivo .env.local
-
-Dentro da raiz da pasta ``pagotedeviagens``, crie um novo arquivo chamado:
-
-```
-.env.local
+123
 ```
 
+### Cliente:
 
-Dentro dele, adicione a variável de ambiente com o seu IP local.
-Exemplo:
+Email: 
 ```
-IP=192.168.0.105
+user@gmail.com
+
+```` 
+Senha:
 ```
-
-Salve o arquivo.
-
-
-Para Rodar o projeto deve-se baixar as dependências do FrontEnd (``viagens``) e do BackEnd (``viagensApi``), execute esse comando no terminal dentro da pasta ``pacotedeviagens``
-
-```
-npm run config
+123
 ```
 
-Agora vai poder rodar projeto execute o seguinte comando na pasta ``pacotedeviageens``
-ele vai rodar tanto o front quanto o backend em em um teminal 
-```
-npm run dev
-```
+

@@ -41,47 +41,6 @@ export default function HomeView(){
                     <Text style={styles.subtitle}>Resumo das suas viagens</Text>
                 </View>
 
-                {/* <View style={styles.periodContainer}>
-                    <Text style={styles.periodLabel}>Período:</Text> */}
-                    {/* <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                        <Chip
-                            selected={period === 'all'}
-                            onPress={() => setPeriod('all')}
-                            style={styles.chip}
-                        >
-                            Tudo
-                        </Chip>
-                        <Chip
-                            selected={period === '7days'}
-                            onPress={() => setPeriod('7days')}
-                            style={styles.chip}
-                        >
-                            7 dias
-                        </Chip>
-                        <Chip
-                            selected={period === '30days'}
-                            onPress={() => setPeriod('30days')}
-                            style={styles.chip}
-                        >
-                            30 dias
-                        </Chip>
-                        <Chip
-                            selected={period === '90days'}
-                            onPress={() => setPeriod('90days')}
-                            style={styles.chip}
-                        >
-                            90 dias
-                        </Chip>
-                        <Chip
-                            selected={period === 'year'}
-                            onPress={() => setPeriod('year')}
-                            style={styles.chip}
-                        >
-                            1 ano
-                        </Chip> */}
-                    {/* </ScrollView> */}
-                {/* </View> */}
-
                 <Card style={styles.card}>
                     <Card.Content>
                         <View style={styles.statRow}>

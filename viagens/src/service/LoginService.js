@@ -9,6 +9,8 @@ const APP_URL = Linking.createURL('/', {scheme: "myapp"})
 export {URL};
 
 export const loginApi = async(login, password) =>{
+    console.log(URL);
+    
     try {
         const result = await axios.post(`${URL}/auth/login`,{
             login, password 

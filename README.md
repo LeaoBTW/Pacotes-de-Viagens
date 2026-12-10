@@ -1,9 +1,15 @@
+> **Academic team project** (Mobile Development, Instituto Vianna Júnior, 2025). Travel package app: React Native (Expo) front end and a Node.js/Express REST API with Sequelize + SQLite, deployed on AWS EC2.
+>
+> **My part:** most of the app screens (login/logout, home, profile, wallet, package listing and purchase history), the MVC models/controllers for travel packages, GitHub OAuth sign-up (decoding the token to prefill user data), purchase-history changes in the database and pricing API, and the API documentation below.
+>
+> *Projeto acadêmico em grupo. Minha parte: a maior parte das telas do app, o MVC dos pacotes, o cadastro com login do GitHub, o histórico de compras e a documentação da API.*
+
 # Setup
 O backend do projeto está na AWS em uma máquina chamada servidorMobile , será necessario adiconar ao projeto um arquivo .env que siga o padrão do arquivo .env.example.
 
 É necessario adiconar pelo menos a variavel IP no .env para se conectar ao backend (viagensApi):
 ````.env
-IP=100.30.107.136
+IP=<ip-do-servidor>
 ````
 
 ---------------------------------------------------------
